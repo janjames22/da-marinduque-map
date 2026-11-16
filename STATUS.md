@@ -4,6 +4,7 @@ The DA Marinduque Intervention Map is a web GIS for DA interventions across Mari
 
 - Spec: [`docs/spec/DA-Marinduque-Intervention-Map-Spec.md`](docs/spec/DA-Marinduque-Intervention-Map-Spec.md). §9 covers build phases and §10 covers acceptance criteria.
 - Running and deploying: [`docs/OPERATIONS.md`](docs/OPERATIONS.md)
+- Testing and debugging (with DMARC): [`docs/testing/TESTING-AND-DEBUGGING.md`](docs/testing/TESTING-AND-DEBUGGING.md)
 - ABE PDCS options: [`docs/ABE-PDCS-INTEGRATION.md`](docs/ABE-PDCS-INTEGRATION.md)
 - UI/UX roadmap: [`docs/UI-UX-ROADMAP.md`](docs/UI-UX-ROADMAP.md). Phases 10 to 17, with a preview before each commit and each deployment.
 
@@ -13,7 +14,7 @@ The DA Marinduque Intervention Map is a web GIS for DA interventions across Mari
 
 ## Current state
 
-_Last updated: 2026-11-14_
+_Last updated: 2026-11-16_
 
 - **Branch:** `main`, in sync with `origin/main`. Merged on 2026-11-14: the office seal (`office-seal`), and the Map opening with the menu showing like every other page (`map-menu-shown`, at the owner's request, replacing Phase 16c's map first). Hiding the menu there still works and is remembered. The layers card and dashboard panel still start put away.
 - **Demo site live:** https://marinduque-intervention-demo.netlify.app, deploy `6af81e13d71ff98cda8cd7cd` since 2026-11-14, from `main` with the office seal and the Map opening with its menu. Made-up data in each visitor's browser, with an Admin, an Encoder and a Viewer account on its sign-in screen. The live site has the same code since deploy `6af81e864f72e45a4c101cdc`.
@@ -24,6 +25,7 @@ _Last updated: 2026-11-14_
 - **The live tests** (`npm run test:e2e:live`, in `e2e-live/`) are up to date since 2026-11-14, and all 18 pass on the popup fix's draft. They make temporary accounts and records on the live database and remove them at the end.
 - **The demo's Netlify site exists:** `marinduque-intervention-demo`, project id `ebb96c5f-9495-4234-bea9-3b66ebca9e29`, in the DA-Intervention-Map team, created 2026-11-14. It's empty until the first deploy. Its id is in `.env.local` as `NETLIFY_DEMO_SITE_ID`, and this folder's Netlify link stays on the live site.
 - **Demo draft:** https://6af7f10aed3971aac5a326b5--marinduque-intervention-demo.netlify.app. Open to anyone since the owner switched off Netlify's draft protection, and checked signed out.
+- **Testing guide added** on 2026-11-16: [`docs/testing/TESTING-AND-DEBUGGING.md`](docs/testing/TESTING-AND-DEBUGGING.md), with the test commands, local debugging, email checks, and a DMARC section. No DMARC record can be added yet, as mail goes out from a gmail.com address. The section gives the SPF, DKIM and DMARC records for when the office has its own domain.
 - **Next:** the open items below, such as the FMR data (Q-5) when it comes.
 - **Phase 18 round 1 was dropped:** on 2026-11-14 the owner rejected the redesigned Dashboard, as the demo site is what they want. Its branch, `claude/figma-demo-site-ui-ux-y5fiqz`, is deleted locally and on GitHub.
 - **Built:** Phases 1 to 9. Phase 9 includes the invite emails, which are sent through Gmail SMTP.
@@ -69,6 +71,7 @@ The phases were built in a different order from the spec's §9. Export came befo
 | Docs: invite emails | `docs-email` | 2026-11-09 | Invite emails set up through Gmail SMTP |
 | 10. Design brief | `docs-design-brief` | 2026-11-11 | PDF report confirmed against the data, routes and sidebar, 36-screen inventory, Home and Dashboard content, Figma handoff. Owner decisions: name "Intervention Map", Home for everyone, separate from agri-dms |
 | 11. Design | `design-figma-kit`, `design-canvas-signoff` | 2026-11-11 | Tokens, kit preview and Figma guide, then 12 screens on a claude.ai design canvas, signed off by the owner. Source in `design/canvas/` |
+| Docs: testing and debugging | `docs-testing` | 2026-11-16 | `docs/testing/TESTING-AND-DEBUGGING.md`: tests, debugging, email checks, and the DMARC record for a future office domain |
 | Map opens with the menu | `map-menu-shown` | 2026-11-14 | The Map no longer puts the menu away by itself (`app/shell/AppShell.tsx`). The layers card and dashboard still start put away. `e2e/map-controls.spec.ts` updated |
 | Office seal | `office-seal` | 2026-11-14 | The office logo on the sidebar, sign-in, phone top bar, browser tab, and the Municipal, Beneficiary and Print map PDFs (`loadSeal` and `titleBlock` in `reports/pdf-common.ts`). The Inventory report is unchanged |
 | Fix: popup beside another, live tests | `fix-live-tests` | 2026-11-14 | A record opened from a link opens its popup even beside another's marker (`map/InterventionLayer.tsx`), and `e2e-live/` brought up to date for the map-first layout. All 18 live tests pass on its draft |
@@ -89,6 +92,10 @@ The phases were built in a different order from the spec's §9. Export came befo
 ## Work log
 
 New entries go at the top. Each entry gets the date, what was done, and the commit or branch.
+
+### 2026-11-16
+
+- Added `docs/testing/TESTING-AND-DEBUGGING.md`, at the owner's request (branch `docs-testing`). It covers the test commands, debugging locally, email checks and DMARC. DMARC can't be set up today, as the sender is a gmail.com address and Google owns that DNS, so the guide gives the records for when the office has its own domain. Linked from here and from `docs/OPERATIONS.md`.
 
 ### 2026-11-14
 

@@ -465,6 +465,8 @@ Files under `/assets` have a hash of their content in their name, so `netlify.to
 
 Every page shows the same three states (`overview/PageState.tsx`): **Loading…** with a spinner, shown only once the wait is noticeable; **could not load**, in plain words with **Try again**, and the original message under **Details**; and a page an account can't open. An error while drawing a page shows in place of that page, with the menu still there (`app/ErrorBoundary.tsx`). A list with nothing to show says why: no records yet, filters that match nothing (with **Show all records**), a search that finds nothing (with **Clear the search**), or, in the map's panel, nothing in the map's view.
 
+For every test command, debugging steps and the DMARC record, see [`testing/TESTING-AND-DEBUGGING.md`](testing/TESTING-AND-DEBUGGING.md).
+
 ## When something goes wrong
 
 | What you see | What to do |
