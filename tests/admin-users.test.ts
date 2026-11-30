@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { handleRequest, type AdminUsersEnv } from '../supabase/functions/admin-users/handler';
 
-const ENV: AdminUsersEnv = { url: 'https://project.supabase.co', publishableKey: 'sb_publishable_key', secretKey: 'sb_secret_key' };
+const SITE = 'https://da-marinduque-map.netlify.app';
+const ENV: AdminUsersEnv = { url: 'https://project.supabase.co', publishableKey: 'sb_publishable_key', secretKey: 'sb_secret_key', allowedOrigins: [SITE] };
 
 const ADMIN = 'a0000000-0000-4000-8000-000000000001';
 const VIEWER = 'a0000000-0000-4000-8000-000000000002';
@@ -22,7 +23,7 @@ interface Call {
   body: Record<string, unknown> | null;
 }
 
-function services(overrides: { invite?: Response; patch?: Response; failAll?: boolean } = {}) {
+function services(overrides: { invite?: Response; patch?: Response; failAll?: boolean; overLimit?: boolean } = {}) {
   const users = [
     { id: ADMIN, email: 'ana@example.com', email_confirmed_at: '2026-01-01', last_sign_in_at: '2026-11-06T10:00:00Z', invited_at: '2026-01-01' },
     { id: VIEWER, email: 'vera@example.com', email_confirmed_at: '2026-01-01', last_sign_in_at: null },
@@ -53,6 +54,7 @@ function services(overrides: { invite?: Response; patch?: Response; failAll?: bo
     calls.push({ method, path: url.pathname, search: url.search, auth, apikey, body });
     const caller = tokens[auth.replace('Bearer ', '')];
 
+    if (url.pathname === '/rest/v1/rpc/note_function_call') return json(!overrides.overLimit);
     if (url.pathname === '/auth/v1/user') return caller ? json({ id: caller }) : json({ msg: 'bad token' }, 401);
     if (url.pathname === '/rest/v1/profiles') {
       if (method === 'GET') {
@@ -72,12 +74,12 @@ function services(overrides: { invite?: Response; patch?: Response; failAll?: bo
     return json({ msg: `not faked: ${url.pathname}` }, 404);
   }) as typeof fetch;
 
-  const send = (token: string | null, body: Record<string, unknown>, method = 'POST') =>
+  const send = (token: string | null, body: Record<string, unknown> | string, method = 'POST', origin: string = SITE) =>
     handleRequest(
       new Request('https://project.supabase.co/functions/v1/admin-users', {
         method,
-        headers: token ? { authorization: `Bearer ${token}` } : {},
-        body: method === 'POST' ? JSON.stringify(body) : undefined,
+        headers: { origin, ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        body: method === 'POST' ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined,
       }),
       ENV,
       fetcher,
@@ -86,7 +88,50 @@ function services(overrides: { invite?: Response; patch?: Response; failAll?: bo
   return { calls, send };
 }
 
-const REDIRECT = 'https://da-marinduque-map.netlify.app';
+const REDIRECT = SITE;
+
+describe('security limits (docs/SECURITY-PLAN.md)', () => {
+  it('answers CORS only for the allowed sites', async () => {
+    const { send } = services();
+    const allowed = await send(null, {}, 'OPTIONS');
+    expect(allowed.headers.get('access-control-allow-origin')).toBe(SITE);
+    const other = await send(null, {}, 'OPTIONS', 'https://evil.example');
+    expect(other.headers.get('access-control-allow-origin')).toBeNull();
+    const refused = await send('admin-token', { action: 'list' }, 'POST', 'https://evil.example');
+    expect(refused.headers.get('access-control-allow-origin')).toBeNull();
+  });
+
+  it('only sends email links back to an allowed site', async () => {
+    const { send, calls } = services();
+    await send('admin-token', { action: 'invite', email: 'new@example.com', full_name: 'New Person', role: 'encoder', delivery: 'link', redirect_to: 'https://evil.example/steal' });
+    expect(calls.find((call) => call.path === '/auth/v1/admin/generate_link')?.body?.redirect_to).toBeUndefined();
+  });
+
+  it('refuses a request over 10 KB, and names over 200 characters', async () => {
+    const { send } = services();
+    expect((await send('admin-token', JSON.stringify({ action: 'list', padding: 'x'.repeat(11_000) }))).status).toBe(413);
+    const long = await send('admin-token', { action: 'invite', email: 'new@example.com', full_name: 'N'.repeat(201), role: 'encoder' });
+    expect(long.status).toBe(400);
+    const update = await send('admin-token', { action: 'update', id: VIEWER, full_name: 'N'.repeat(201) });
+    expect(update.status).toBe(400);
+  });
+
+  it('refuses an Admin over the limit of calls a minute, and records each call with its action', async () => {
+    const { send, calls } = services({ overLimit: true });
+    const response = await send('admin-token', { action: 'new_link', id: VIEWER, delivery: 'link' });
+    expect(response.status).toBe(429);
+    const counted = calls.find((call) => call.path === '/rest/v1/rpc/note_function_call');
+    expect(counted?.auth).toBe('Bearer admin-token');
+    expect(counted?.body).toEqual({ p_function: 'admin-users', p_action: 'new_link:link' });
+    expect(calls.some((call) => call.path === '/auth/v1/admin/generate_link')).toBe(false);
+  });
+
+  it('doesn\'t pass on the wording of the services behind it', async () => {
+    const { send } = services({ patch: new Response(JSON.stringify({ message: 'relation profiles column secret' }), { status: 500 }) });
+    const response = await send('admin-token', { action: 'update', id: VIEWER, full_name: 'Vera' });
+    expect(((await response.json()) as { message: string }).message).not.toMatch(/relation|column/);
+  });
+});
 
 describe('who gets in', () => {
   it('answers a browser\'s preflight, and only takes POST', async () => {
