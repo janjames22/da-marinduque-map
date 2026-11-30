@@ -101,6 +101,7 @@ New entries go at the top. Each entry gets the date, what was done, and the comm
 
 ### 2026-11-30
 
+- Ran `npm run test:e2e:live` against the deployed site (`LIVE_URL=https://marinduque-pagrio-intervention-system.netlify.app`), the build Netlify made from GitHub with its two settings. All 18 pass in 3.8 minutes: every role signs in, the Users page reaches the function from the real address, nothing is blocked by the site's security rules, and live updates arrive in 1.4 to 2.2 s. `npm run check:supabase` passes apart from leaked-password protection, a paid plan setting.
 - The live site showed "This copy of the map isn't set up". The site had been connected to the GitHub repo, so the push of `main` at 12:51 UTC was built on Netlify without the Supabase settings (deploy `6b0d713dacf19caabb5c5cdb`). Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` on Netlify from `.env.local`, rebuilt (deploy `6b0d7560be95fc5a6f275e79`), and checked in a browser that the map loads. `docs/OPERATIONS.md` and `netlify.toml` now describe the GitHub builds.
 - Ran `npm run test:e2e:live`. The Users page test failed because the function refused the live tests' server, `http://localhost:5177`. Added it to the dev addresses in `scripts/deploy-functions.ts` and set the secret again. All 18 pass. One run's live update took 7.5 s against a 2.5 s limit, then 1.3 s on the rerun, so that was network delay (branch `security-live-test-origin`).
 - Ran `npm run test:live` against the live project after the security work went live: 54 tests pass.
