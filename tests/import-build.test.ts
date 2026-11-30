@@ -13,7 +13,7 @@ import { toMapData, type LocalSeed } from '../src/modules/intervention-map/data/
 import type { MapData } from '../src/modules/intervention-map/data/types';
 import { buildPreview, dateFrom, summarize, unmatchedValues, type ImportSettings } from '../src/modules/intervention-map/import/build';
 import { guessMapping, targetsFor } from '../src/modules/intervention-map/import/fields';
-import { fileKind, MAP_FILE_LATITUDE, MAP_FILE_LONGITUDE, parseCsv, parseGeoJson, parseMapFile, parseWorkbook, uniqueColumns, type ParsedFile } from '../src/modules/intervention-map/import/parse';
+import { fileKind, MAP_FILE_LATITUDE, MAP_FILE_LONGITUDE, MAX_IMPORT_BYTES, MAX_KMZ_ENTRIES, MAX_KMZ_UNPACKED_BYTES, parseCsv, parseFile, parseGeoJson, parseMapFile, parseWorkbook, uniqueColumns, type ParsedFile } from '../src/modules/intervention-map/import/parse';
 import { buildPlaceIndex, locateShape, type PlaceIndex } from '../src/modules/intervention-map/lib/qa';
 import { lineLengthKm } from '../src/modules/intervention-map/lib/roads';
 import { createTestDb } from './helpers/db';
@@ -88,6 +88,23 @@ describe('reading a file', () => {
     zip.file('doc.kml', kml);
     const kmz = await parseMapFile('pins.kmz', 'kmz', await zip.generateAsync({ type: 'arraybuffer' }));
     expect(kmz.rows).toHaveLength(2);
+  });
+
+  // docs/SECURITY-PLAN.md, item 12.
+  it('refuses a file over 20 MB, and a KMZ with too many files or that unpacks too large', async () => {
+    const big = new File([new Uint8Array(MAX_IMPORT_BYTES + 1)], 'big.csv', { type: 'text/csv' });
+    await expect(parseFile(big)).rejects.toThrow(/over 20 MB/);
+
+    const crowded = new JSZip();
+    for (let i = 0; i <= MAX_KMZ_ENTRIES; i++) crowded.file(`f${i}.txt`, 'x');
+    await expect(parseMapFile('crowded.kmz', 'kmz', await crowded.generateAsync({ type: 'arraybuffer' }))).rejects.toThrow(/over 200 files/);
+
+    // 51 MB of spaces packs into a few kilobytes: the shape of a zip bomb.
+    const bomb = new JSZip();
+    bomb.file('doc.kml', ' '.repeat(MAX_KMZ_UNPACKED_BYTES + 1024 * 1024));
+    const packed = await bomb.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
+    expect(packed.byteLength).toBeLessThan(1024 * 1024);
+    await expect(parseMapFile('bomb.kmz', 'kmz', packed)).rejects.toThrow(/over 50 MB/);
   });
 
   // Phase 16c: roads from a map file.

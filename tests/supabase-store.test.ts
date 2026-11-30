@@ -402,4 +402,12 @@ describe('error messages', () => {
     expect(friendlyError(new BackendError('42501', 'permission denied for table x')).message).toMatch(/doesn't have permission/);
     expect(friendlyError(new BackendError('23514', 'year_funded 2999 is in the future')).message).toBe('year_funded 2999 is in the future');
   });
+
+  it('hides wording the map didn\'t write itself, which can name tables and columns', () => {
+    expect(friendlyError(new BackendError('DA409', 'Someone else changed this record')).message).toBe('Someone else changed this record');
+    expect(friendlyError(new BackendError('P0001', 'A reason is needed')).message).toBe('A reason is needed');
+    const hidden = friendlyError(new BackendError('42703', 'column interventions.secret does not exist')).message;
+    expect(hidden).not.toMatch(/interventions|column/);
+    expect(hidden).toMatch(/Something went wrong/);
+  });
 });
