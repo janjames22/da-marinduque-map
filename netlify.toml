@@ -17,16 +17,18 @@
   to = "/index.html"
   status = 200
 
+# img-src lists the map tile hosts (map/MapView.tsx) and Supabase, for photos. HSTS keeps browsers on https.
 # connect-src is what stops the page sending anything anywhere but Supabase. Map tiles are images
 # from several hosts, and Leaflet positions everything with inline styles.
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://tile.openstreetmap.org https://server.arcgisonline.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "geolocation=(self), camera=(self), microphone=()"
     X-Robots-Tag = "noindex"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
 
 # Everything under /assets has a hash of its content in its name, so a file never changes once
 # published: a new version gets new names. Browsers can keep these a year without asking again,

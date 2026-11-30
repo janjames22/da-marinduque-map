@@ -23,7 +23,8 @@ function signInMessage(error: { message: string }): string {
   if (/invalid login credentials/i.test(error.message)) return 'Wrong email or password.';
   if (/banned/i.test(error.message)) return 'This account has been deactivated. Ask your Admin if you still need access.';
   if (/fetch|network/i.test(error.message)) return 'No connection. Check your internet and try again.';
-  return error.message;
+  if (/rate limit|too many/i.test(error.message)) return 'Too many tries. Wait a few minutes, then try again.';
+  return 'Could not sign in. Try again, and if it keeps happening, ask your Admin.';
 }
 
 async function memberFor(userId: string) {
@@ -100,7 +101,8 @@ export function AuthGate({ children }: { children(session: SignedIn): ReactNode 
 
   const signOut = useCallback(() => {
     useEditUi.getState().closePanel();
-    void getSupabase().auth.signOut({ scope: 'local' });
+    // Ends the session on every device, so a sign-out also logs out a forgotten tab elsewhere.
+    void getSupabase().auth.signOut({ scope: 'global' });
   }, []);
 
   if (failure) {

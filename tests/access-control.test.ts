@@ -407,6 +407,7 @@ describe('writing to tables directly', () => {
     ['erase a status entry', `delete from status_history`, NOBODY],
     ['claim another person added a status', () => `insert into status_history (intervention_id, status_id, status_date, created_by) values ('${LIVE}', ${statusId}, '2024-03-01', '${VIEWER}')`, NOBODY],
     ['add a photo row', `insert into intervention_photos (intervention_id, storage_path) values ('${LIVE}', '${LIVE}/x.jpg')`, EDITORS],
+    ['attach another record\'s photo file', `insert into intervention_photos (intervention_id, storage_path) values ('${LIVE}', '${DELETED}/x.jpg')`, NOBODY],
     ['erase a photo row', `delete from intervention_photos`, NOBODY],
 
     ['write to the audit log', `insert into audit_log (table_name, action) values ('x', 'insert')`, NOBODY],

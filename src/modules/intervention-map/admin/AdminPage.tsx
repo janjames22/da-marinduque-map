@@ -14,7 +14,8 @@ import { UsersSection } from './UsersSection';
 import '../overview/overview.css';
 import '../records/records.css';
 import './admin.css';
-import { PageError, PageLoading, PageNoAccess } from '../overview/PageState';
+import { PageError, PageLoading } from '../overview/PageState';
+import { RequireRole } from '../../../app/auth/RequireRole';
 
 // The sidebar has one link for each of these pages, and the pages that hold several lists have tabs.
 interface Tab {
@@ -217,14 +218,11 @@ function AdminWorkspace({ data }: { data: MapData }) {
 }
 
 export function AdminPage({ user }: { user: AppUser }) {
-  if (user.role !== 'admin') {
-    return (
-      <PageNoAccess title="This page is for Admins">
-        Your account can't change these settings. <Link to={MAP_PATH}>Back to the map</Link>
-      </PageNoAccess>
-    );
-  }
-  return <AdminLoader user={user} />;
+  return (
+    <RequireRole user={user} roles={['admin']} title="This page is for Admins" refusal={<>Your account can't change these settings. <Link to={MAP_PATH}>Back to the map</Link></>}>
+      <AdminLoader user={user} />
+    </RequireRole>
+  );
 }
 
 function AdminLoader({ user }: { user: AppUser }) {

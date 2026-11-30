@@ -10,6 +10,9 @@ export interface AdminUsersEnv {
   url: string;
   publishableKey: string;
   secretKey: string;
+  // The site addresses allowed to call this and to be sent back to from an email link, from the
+  // ALLOWED_ORIGINS secret (scripts/deploy-functions.ts). Any other site gets no CORS answer.
+  allowedOrigins: readonly string[];
 }
 
 type Fetch = typeof fetch;
@@ -19,13 +22,31 @@ const NEVER_ENDS = '876000h'; // how Supabase spells a ban with no end date
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PAGE_SIZE = 1000;
+// Limits on what a request may carry (docs/SECURITY-PLAN.md, items 7 and 11).
+const MAX_BODY_BYTES = 10_000;
+const MAX_NAME = 200;
+const MAX_EMAIL = 254;
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  // Every header the Supabase client can send, from its own list.
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+// Turns the ALLOWED_ORIGINS secret, a comma-separated list, into exact origins.
+export function parseOrigins(value: string | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => /^https?:\/\/[^/]+$/.test(entry))
+    .map((entry) => new URL(entry).origin);
+}
+
+function corsFor(request: Request, env: AdminUsersEnv): Record<string, string> {
+  const origin = request.headers.get('origin');
+  const headers: Record<string, string> = {
+    // Every header the Supabase client can send, from its own list.
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  };
+  if (origin && env.allowedOrigins.includes(origin)) headers['Access-Control-Allow-Origin'] = origin;
+  return headers;
+}
 
 class Refusal extends Error {
   readonly status: number;
@@ -36,9 +57,7 @@ class Refusal extends Error {
   }
 }
 
-function reply(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'content-type': 'application/json' } });
-}
+
 
 interface AuthUser {
   id: string;
@@ -73,7 +92,9 @@ function statusOf(user: AuthUser, profile: Profile | undefined): string {
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
 export async function handleRequest(request: Request, env: AdminUsersEnv, fetcher: Fetch = fetch): Promise<Response> {
-  if (request.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  const cors = corsFor(request, env);
+  const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'content-type': 'application/json' } });
+  if (request.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (request.method !== 'POST') return reply(405, { message: 'Use POST.' });
 
   try {
@@ -101,13 +122,31 @@ export async function handleRequest(request: Request, env: AdminUsersEnv, fetche
     const [me] = (await ownProfile.json()) as Pick<Profile, 'role' | 'deactivated_at'>[];
     if (me?.role !== 'admin' || me.deactivated_at) throw new Refusal(403, 'Only an Admin can manage people.');
 
-    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    // Counted in the database, per Admin: at most 60 calls a minute. The same rows record which
+    // Admin asked for what, including each sign-in link handed back to the browser.
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) throw new Refusal(413, 'That request is too large.');
+    const body = (() => {
+      try {
+        const parsed = JSON.parse(raw) as unknown;
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+      } catch {
+        return {};
+      }
+    })();
+    const action = typeof body.action === 'string' ? body.action.slice(0, 40) : '';
+    const counted = await asCaller('/rest/v1/rpc/note_function_call', {
+      method: 'POST',
+      body: JSON.stringify({ p_function: 'admin-users', p_action: body.delivery === 'link' ? `${action}:link` : action }),
+    });
+    if (!counted.ok) throw new Refusal(503, 'The service could not be reached. Try again.');
+    if ((await counted.json()) !== true) throw new Refusal(429, 'Too many changes in a minute. Wait a moment, then try again.');
 
     const allUsers = async () => {
       const users: AuthUser[] = [];
       for (let page = 1; ; page++) {
         const response = await asService(`/admin/users?page=${page}&per_page=${PAGE_SIZE}`);
-        if (!response.ok) throw new Refusal(502, await errorText(response));
+        if (!response.ok) throw new Refusal(502, 'The list of people could not be read. Try again.');
         const { users: batch } = (await response.json()) as { users: AuthUser[] };
         users.push(...batch);
         if (batch.length < PAGE_SIZE) return users;
@@ -116,13 +155,18 @@ export async function handleRequest(request: Request, env: AdminUsersEnv, fetche
 
     const allProfiles = async () => {
       const response = await asCaller('/rest/v1/profiles?select=id,full_name,role,deactivated_at');
-      if (!response.ok) throw new Refusal(502, await errorText(response));
+      if (!response.ok) throw new Refusal(502, 'The list of people could not be read. Try again.');
       return (await response.json()) as Profile[];
     };
 
+    // Only one of the allowed sites. Anything else falls back to the project's Site URL.
     const redirectTo = () => {
       const value = text(body.redirect_to);
-      return /^https?:\/\//.test(value) ? value : undefined;
+      try {
+        return env.allowedOrigins.includes(new URL(value).origin) ? value : undefined;
+      } catch {
+        return undefined;
+      }
     };
 
     const emailFailure = async (response: Response) => {
@@ -130,7 +174,7 @@ export async function handleRequest(request: Request, env: AdminUsersEnv, fetche
       if (response.status === 429 || /rate/i.test(detail)) {
         return new Refusal(429, 'Too many emails have gone out for now. Wait a while, or choose to get a link instead.');
       }
-      return new Refusal(502, `The email could not be sent: ${detail}. Check the email sender, or choose to get a link instead.`);
+      return new Refusal(502, 'The email could not be sent. Check the email sender in Supabase, or choose to get a link instead.');
     };
 
     // By email, or as a link for the Admin to pass on. A person who already has a password gets a
@@ -142,7 +186,7 @@ export async function handleRequest(request: Request, env: AdminUsersEnv, fetche
           method: 'POST',
           body: JSON.stringify({ type: confirmed ? 'recovery' : 'invite', email, redirect_to: redirect }),
         });
-        if (!response.ok) throw new Refusal(502, await errorText(response));
+        if (!response.ok) throw new Refusal(502, 'The link could not be made. Try again.');
         const made = (await response.json()) as { id: string; action_link: string };
         return { id: made.id, link: made.action_link };
       }
@@ -161,14 +205,15 @@ export async function handleRequest(request: Request, env: AdminUsersEnv, fetche
         headers: { Prefer: 'return=representation' },
         body: JSON.stringify(values),
       });
-      if (!response.ok) throw new Refusal(response.status === 400 ? 409 : 502, await errorText(response));
+      // A 400 is the database's own rule, such as keeping one Admin, in words written for people.
+      if (!response.ok) throw new Refusal(response.status === 400 ? 409 : 502, response.status === 400 ? await errorText(response) : 'The change could not be saved. Try again.');
       const rows = (await response.json()) as unknown[];
       if (rows.length === 0) throw new Refusal(404, 'That person has no profile yet. Invite them first.');
     };
 
     const setBan = async (id: string, duration: string) => {
       const response = await asService(`/admin/users/${id}`, { method: 'PUT', body: JSON.stringify({ ban_duration: duration }) });
-      if (!response.ok) throw new Refusal(502, await errorText(response));
+      if (!response.ok) throw new Refusal(502, 'Their sign-in could not be changed. Try again.');
     };
 
     const personId = () => {
@@ -205,7 +250,8 @@ export async function handleRequest(request: Request, env: AdminUsersEnv, fetche
         const fullName = text(body.full_name);
         const role = roleFrom(body.role);
         const delivery = body.delivery === 'link' ? 'link' : 'email';
-        if (!EMAIL.test(email)) throw new Refusal(400, 'Enter a valid email address.');
+        if (email.length > MAX_EMAIL || !EMAIL.test(email)) throw new Refusal(400, 'Enter a valid email address.');
+        if (fullName.length > MAX_NAME) throw new Refusal(400, `Keep the name to ${MAX_NAME} characters.`);
         if (!fullName) throw new Refusal(400, 'Enter their name. It appears on what they encode.');
 
         const [users, profiles] = await Promise.all([allUsers(), allProfiles()]);
@@ -222,7 +268,7 @@ export async function handleRequest(request: Request, env: AdminUsersEnv, fetche
         const saved = profile
           ? await asCaller(`/rest/v1/profiles?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ full_name: fullName, role }) })
           : await asCaller('/rest/v1/profiles', { method: 'POST', body: JSON.stringify({ id, full_name: fullName, role }) });
-        if (!saved.ok) throw new Refusal(502, `The invitation went out, but their role wasn't saved: ${await errorText(saved)}`);
+        if (!saved.ok) throw new Refusal(502, 'The invitation went out, but their role wasn\'t saved. Set it on their row.');
         return reply(200, { id, link: sent.link });
       }
 
@@ -244,6 +290,7 @@ export async function handleRequest(request: Request, env: AdminUsersEnv, fetche
         if (body.full_name !== undefined) {
           values.full_name = text(body.full_name);
           if (!values.full_name) throw new Refusal(400, 'Enter their name. It appears on what they encode.');
+          if ((values.full_name as string).length > MAX_NAME) throw new Refusal(400, `Keep the name to ${MAX_NAME} characters.`);
         }
         if (Object.keys(values).length === 0) throw new Refusal(400, 'Nothing to change.');
         await updateProfile(id, values);

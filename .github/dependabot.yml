@@ -1,0 +1,18 @@
+# Weekly pull requests for npm updates (docs/SECURITY-PLAN.md, item 18). Security fixes come as soon as
+# GitHub knows of them. xlsx comes from the SheetJS CDN, not npm, so check https://cdn.sheetjs.com by hand.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: xlsx
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

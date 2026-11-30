@@ -9,7 +9,7 @@ import { handleRequest, type AdminUsersEnv } from '../../supabase/functions/admi
 
 loadEnv();
 
-const env: AdminUsersEnv = { url: projectUrl(), publishableKey: publicKey(), secretKey: secretKey() };
+const env: AdminUsersEnv = { url: projectUrl(), publishableKey: publicKey(), secretKey: secretKey(), allowedOrigins: [new URL(projectUrl()).origin] };
 
 let accounts: TestAccounts;
 let adminToken: string;

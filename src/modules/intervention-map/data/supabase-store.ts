@@ -4,7 +4,7 @@
 import { fieldSchemaChangeProblem, fieldSchemaProblem, validateLookup, validateTypeChange, type LookupRules } from '../lib/admin-rules';
 import { manilaDayEnd, manilaDayStart } from '../lib/dates';
 import { valuesFromRecord } from '../lib/form-values';
-import { readPhotoMeta } from '../lib/photo-meta';
+import { photoTypeOf, readPhotoMeta } from '../lib/photo-meta';
 import { savedViewProblems } from '../lib/saved-views';
 import { newUuid } from '../lib/uuid';
 import { validateAttributes, validateIntervention, validateStatus } from '../lib/validation';
@@ -104,8 +104,14 @@ export function friendlyError(error: unknown): Error {
   if (error.code === '' || /fetch|network/i.test(error.message)) {
     return new Error('No connection, so nothing was saved. Try again once you\'re back online.');
   }
-  return new Error(error.message);
+  // The map's own database rules raise these codes, with messages written for people. Anything else
+  // (PostgREST or Postgres wording, which can name tables and columns) gets a plain message.
+  if (OWN_MESSAGE_CODES.has(error.code) || error.code.startsWith('DA')) return new Error(error.message);
+  return new Error('Something went wrong, so nothing was saved. Try again, and if it keeps happening, tell your Admin.');
 }
+
+// 'function' is the admin-users function, whose messages are fixed sentences (supabase/functions/admin-users).
+const OWN_MESSAGE_CODES = new Set(['P0001', '22023', '23514', '23502', 'function']);
 
 // What each list holds, so a save can point at the exact field.
 const LOOKUP_RULES: Record<LookupTable, LookupRules> = {
@@ -175,7 +181,11 @@ export function createSupabaseStore(backend: SupabaseBackend, user: AppUser): Da
   }
 
   async function uploadFile(interventionId: string, file: File) {
-    const { extension, contentType } = photoFileType(file);
+    // The file's own bytes decide its type. Anything that isn't a photo is refused before upload.
+    const sniffed = await photoTypeOf(file);
+    if (!sniffed) throw new Error('That file isn\'t a JPEG, PNG, WebP or HEIC photo, so it wasn\'t saved.');
+    const contentType = sniffed;
+    const extension = PHOTO_EXTENSIONS[sniffed] ?? photoFileType(file).extension;
     const id = newUuid();
     const path = `${interventionId}/${id}.${extension}`;
     const meta = await readPhotoMeta(file);

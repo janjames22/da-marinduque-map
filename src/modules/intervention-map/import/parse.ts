@@ -216,13 +216,65 @@ function fromFeatures(fileName: string, kind: FileKind, features: MapFeature[], 
   return parsed;
 }
 
+// Limits on what an import may be (docs/SECURITY-PLAN.md, item 12). A KMZ is a zip, which can unpack
+// to far more than its own size, so its contents are checked before anything is unpacked.
+export const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
+export const MAX_KMZ_ENTRIES = 200;
+export const MAX_KMZ_UNPACKED_BYTES = 50 * 1024 * 1024;
+
+function unpackedSize(entry: JSZip.JSZipObject): number {
+  // JSZip keeps the size the zip's directory states. A file that lies about it is cut off below.
+  const size = (entry as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize;
+  return typeof size === 'number' && Number.isFinite(size) ? size : 0;
+}
+
+interface KmzStream {
+  on(event: 'data', listener: (chunk: Uint8Array) => void): KmzStream;
+  on(event: 'error', listener: (error: Error) => void): KmzStream;
+  on(event: 'end', listener: () => void): KmzStream;
+  pause(): KmzStream;
+  resume(): KmzStream;
+}
+
+async function readKmz(bytes: ArrayBuffer): Promise<string> {
+  const zip = await JSZip.loadAsync(bytes);
+  const entries = Object.values(zip.files).filter((file) => !file.dir);
+  if (entries.length > MAX_KMZ_ENTRIES) throw new Error(`This KMZ file holds over ${MAX_KMZ_ENTRIES} files, so it wasn't opened.`);
+  const total = entries.reduce((sum, file) => sum + unpackedSize(file), 0);
+  if (total > MAX_KMZ_UNPACKED_BYTES) throw new Error('This KMZ file unpacks to over 50 MB, so it wasn\'t opened.');
+  const entry = entries.find((file) => file.name.toLowerCase().endsWith('.kml'));
+  if (!entry) throw new Error('This KMZ file has no KML inside it.');
+  // Unpacked a piece at a time, stopping at the limit whatever size the zip claimed.
+  const decoder = new TextDecoder();
+  let text = '';
+  let read = 0;
+  await new Promise<void>((resolve, reject) => {
+    // internalStream is JSZip's own reader, missing from its type definitions.
+    const stream = (entry as unknown as { internalStream(type: 'uint8array'): KmzStream }).internalStream('uint8array');
+    stream
+      .on('data', (chunk: Uint8Array) => {
+        read += chunk.length;
+        if (read > MAX_KMZ_UNPACKED_BYTES) {
+          stream.pause();
+          reject(new Error('This KMZ file unpacks to over 50 MB, so it wasn\'t opened.'));
+          return;
+        }
+        text += decoder.decode(chunk, { stream: true });
+      })
+      .on('error', reject)
+      .on('end', () => {
+        text += decoder.decode();
+        resolve();
+      })
+      .resume();
+  });
+  return text;
+}
+
 export async function parseMapFile(fileName: string, kind: 'kml' | 'kmz', bytes: ArrayBuffer): Promise<ParsedFile> {
   let text: string;
   if (kind === 'kmz') {
-    const zip = await JSZip.loadAsync(bytes);
-    const entry = Object.values(zip.files).find((file) => !file.dir && file.name.toLowerCase().endsWith('.kml'));
-    if (!entry) throw new Error('This KMZ file has no KML inside it.');
-    text = await entry.async('string');
+    text = await readKmz(bytes);
   } else {
     text = new TextDecoder().decode(bytes);
   }
@@ -259,6 +311,7 @@ export function parseGeoJson(fileName: string, text: string): ParsedFile {
 export async function parseFile(file: File): Promise<ParsedFile> {
   const kind = fileKind(file.name);
   if (!kind) throw new Error('Choose a CSV, Excel (XLSX), KML, KMZ or GeoJSON file.');
+  if (file.size > MAX_IMPORT_BYTES) throw new Error('This file is over 20 MB. Split it into smaller files, up to 2,000 rows each.');
   if (kind === 'csv') return parseCsv(file.name, await file.text());
   if (kind === 'geojson') return parseGeoJson(file.name, await file.text());
   const bytes = await file.arrayBuffer();

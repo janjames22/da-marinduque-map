@@ -6,6 +6,7 @@ The DA Marinduque Intervention Map is a web GIS for DA interventions across Mari
 - Running and deploying: [`docs/OPERATIONS.md`](docs/OPERATIONS.md)
 - Testing and debugging (with DMARC): [`docs/testing/TESTING-AND-DEBUGGING.md`](docs/testing/TESTING-AND-DEBUGGING.md)
 - ABE PDCS options: [`docs/ABE-PDCS-INTEGRATION.md`](docs/ABE-PDCS-INTEGRATION.md)
+- Security plan: [`docs/SECURITY-PLAN.md`](docs/SECURITY-PLAN.md). The 18 protections, what was there and what's added
 - UI/UX roadmap: [`docs/UI-UX-ROADMAP.md`](docs/UI-UX-ROADMAP.md). Phases 10 to 17, with a preview before each commit and each deployment.
 
 **Keep this file current.** Every piece of work updates it in the same commit, and gets pushed to GitHub right away (see [How we commit and push](#how-we-commit-and-push)).
@@ -16,7 +17,7 @@ The DA Marinduque Intervention Map is a web GIS for DA interventions across Mari
 
 _Last updated: 2026-11-16_
 
-- **Branch:** `main`, in sync with `origin/main`. Merged on 2026-11-14: the office seal (`office-seal`), and the Map opening with the menu showing like every other page (`map-menu-shown`, at the owner's request, replacing Phase 16c's map first). Hiding the menu there still works and is remembered. The layers card and dashboard panel still start put away.
+- **Branch:** `main`, in sync with `origin/main`. `security-hardening` merged on 2026-11-30. Merged on 2026-11-14: the office seal (`office-seal`), and the Map opening with the menu showing like every other page (`map-menu-shown`, at the owner's request, replacing Phase 16c's map first). Hiding the menu there still works and is remembered. The layers card and dashboard panel still start put away.
 - **Demo site live:** https://marinduque-intervention-demo.netlify.app, deploy `6af81e13d71ff98cda8cd7cd` since 2026-11-14, from `main` with the office seal and the Map opening with its menu. Made-up data in each visitor's browser, with an Admin, an Encoder and a Viewer account on its sign-in screen. The live site has the same code since deploy `6af81e864f72e45a4c101cdc`.
 - **Live:** Phases 15b to 17c, the popup fix, the office seal and the Map opening with its menu are on https://marinduque-intervention-system.netlify.app, deploy `6af81e864f72e45a4c101cdc` since 2026-11-14. Checked signed out: the seal and tab icon are served, and the security headers are on. All 18 live tests pass on it.
 - **The UI/UX roadmap is done:** Phases 10 to 17, with the user guide in [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) and the spec's §10 checklist ticked (30 met, 3 open: drawing polygons, and the KML and Shapefile in QGIS).
@@ -25,6 +26,7 @@ _Last updated: 2026-11-16_
 - **The live tests** (`npm run test:e2e:live`, in `e2e-live/`) are up to date since 2026-11-14, and all 18 pass on the popup fix's draft. They make temporary accounts and records on the live database and remove them at the end.
 - **The demo's Netlify site exists:** `marinduque-intervention-demo`, project id `ebb96c5f-9495-4234-bea9-3b66ebca9e29`, in the DA-Intervention-Map team, created 2026-11-14. It's empty until the first deploy. Its id is in `.env.local` as `NETLIFY_DEMO_SITE_ID`, and this folder's Netlify link stays on the live site.
 - **Demo draft:** https://6af7f10aed3971aac5a326b5--marinduque-intervention-demo.netlify.app. Open to anyone since the owner switched off Netlify's draft protection, and checked signed out.
+- **Security hardening built** on branch `security-hardening`, 2026-11-30: [`docs/SECURITY-PLAN.md`](docs/SECURITY-PLAN.md), steps S1 to S6. Merged into `main` on 2026-11-30, not live yet. Going live, in order: `npm run backup`, `npm run db:migrate` (applies `0015_security.sql`), `npm run deploy:functions` with `APP_URL` set, `npm run deploy`, then `npm run check:supabase` and `npm run test:live`. Sessions now end when the tab closes, so people sign in again in each new tab.
 - **Testing guide added** on 2026-11-16: [`docs/testing/TESTING-AND-DEBUGGING.md`](docs/testing/TESTING-AND-DEBUGGING.md), with the test commands, local debugging, email checks, and a DMARC section. No DMARC record can be added yet, as mail goes out from a gmail.com address. The section gives the SPF, DKIM and DMARC records for when the office has its own domain.
 - **Next:** the open items below, such as the FMR data (Q-5) when it comes.
 - **Phase 18 round 1 was dropped:** on 2026-11-14 the owner rejected the redesigned Dashboard, as the demo site is what they want. Its branch, `claude/figma-demo-site-ui-ux-y5fiqz`, is deleted locally and on GitHub.
@@ -95,6 +97,15 @@ New entries go at the top. Each entry gets the date, what was done, and the comm
 
 ### 2026-11-30
 
+- Built the security plan's fixes on `security-hardening`:
+  - S1, the website: session in sessionStorage, sign-out everywhere, HSTS, narrower `img-src`, no debug logging or backend wording in production, and a shared `RequireRole` guard.
+  - S2, the `admin-users` function: CORS and redirects limited to `ALLOWED_ORIGINS`, request size and field limits, fixed error messages, and 60 calls a minute per Admin.
+  - S3, `0015_security.sql`: length limits, the photo-row fix, `undismiss_flag` refusing deleted records, and the `function_calls` table.
+  - S4: limits on import size, KMZ entries and unpacked size, and photos checked by their bytes.
+  - S5: `check:supabase` reads the Auth settings and checks CORS and HSTS.
+  - S6: Dependabot and a GitHub check with `npm audit`.
+  - `force row level security` was left out, as it would stop the audit trigger.
+- Wrote `docs/SECURITY-PLAN.md` at the owner's request (branch `security-hardening`). An audit checked the 18 protections the owner listed. Two need nothing (env files, server-side secrets), and the rest get the fixes in steps S1 to S6.
 - Added `CLAUDE.md` at the owner's request (on `main`). It gives Claude Code sessions the stack, the layout, the commands and the rules, and links to this file and `docs/` for the rest.
 
 ### 2026-11-16
