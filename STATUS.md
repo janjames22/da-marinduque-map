@@ -26,7 +26,7 @@ _Last updated: 2026-11-16_
 - **The live tests** (`npm run test:e2e:live`, in `e2e-live/`) are up to date since 2026-11-14, and all 18 pass on the popup fix's draft. They make temporary accounts and records on the live database and remove them at the end.
 - **The demo's Netlify site exists:** `marinduque-intervention-demo`, project id `ebb96c5f-9495-4234-bea9-3b66ebca9e29`, in the DA-Intervention-Map team, created 2026-11-14. It's empty until the first deploy. Its id is in `.env.local` as `NETLIFY_DEMO_SITE_ID`, and this folder's Netlify link stays on the live site.
 - **Demo draft:** https://6af7f10aed3971aac5a326b5--marinduque-intervention-demo.netlify.app. Open to anyone since the owner switched off Netlify's draft protection, and checked signed out.
-- **Security hardening in progress** on branch `security-hardening`, from 2026-11-30: [`docs/SECURITY-PLAN.md`](docs/SECURITY-PLAN.md), in steps S1 to S6. Nothing is on the live site or database yet.
+- **Security hardening built** on branch `security-hardening`, 2026-11-30: [`docs/SECURITY-PLAN.md`](docs/SECURITY-PLAN.md), steps S1 to S6. Not merged and not live. Going live needs the owner, in order: `npm run backup`, `npm run db:migrate` (applies `0015_security.sql`), `npm run deploy:functions` with `APP_URL` set, `npm run deploy`, then `npm run check:supabase` and `npm run test:live`. Sessions now end when the tab closes, so people sign in again in each new tab.
 - **Testing guide added** on 2026-11-16: [`docs/testing/TESTING-AND-DEBUGGING.md`](docs/testing/TESTING-AND-DEBUGGING.md), with the test commands, local debugging, email checks, and a DMARC section. No DMARC record can be added yet, as mail goes out from a gmail.com address. The section gives the SPF, DKIM and DMARC records for when the office has its own domain.
 - **Next:** the open items below, such as the FMR data (Q-5) when it comes.
 - **Phase 18 round 1 was dropped:** on 2026-11-14 the owner rejected the redesigned Dashboard, as the demo site is what they want. Its branch, `claude/figma-demo-site-ui-ux-y5fiqz`, is deleted locally and on GitHub.
@@ -97,6 +97,14 @@ New entries go at the top. Each entry gets the date, what was done, and the comm
 
 ### 2026-11-30
 
+- Built the security plan's fixes on `security-hardening`:
+  - S1, the website: session in sessionStorage, sign-out everywhere, HSTS, narrower `img-src`, no debug logging or backend wording in production, and a shared `RequireRole` guard.
+  - S2, the `admin-users` function: CORS and redirects limited to `ALLOWED_ORIGINS`, request size and field limits, fixed error messages, and 60 calls a minute per Admin.
+  - S3, `0015_security.sql`: length limits, the photo-row fix, `undismiss_flag` refusing deleted records, and the `function_calls` table.
+  - S4: limits on import size, KMZ entries and unpacked size, and photos checked by their bytes.
+  - S5: `check:supabase` reads the Auth settings and checks CORS and HSTS.
+  - S6: Dependabot and a GitHub check with `npm audit`.
+  - `force row level security` was left out, as it would stop the audit trigger.
 - Wrote `docs/SECURITY-PLAN.md` at the owner's request (branch `security-hardening`). An audit checked the 18 protections the owner listed. Two need nothing (env files, server-side secrets), and the rest get the fixes in steps S1 to S6.
 - Added `CLAUDE.md` at the owner's request (on `main`). It gives Claude Code sessions the stack, the layout, the commands and the rules, and links to this file and `docs/` for the rest.
 
