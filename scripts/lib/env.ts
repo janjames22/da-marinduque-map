@@ -9,7 +9,7 @@ const ENV_PATH = resolve(import.meta.dirname, '..', '..', '.env.local');
 
 // A VITE_ value ends up in the website, where anyone can read it.
 function isSecret(value: string): boolean {
-  if (value.startsWith('sb_secret_')) return true;
+  if (value.startsWith('sb_secret_') || value.startsWith('sbp_')) return true;
   if (value.startsWith('postgres://') || value.startsWith('postgresql://')) return true;
   if (!value.startsWith('eyJ')) return false;
   try {

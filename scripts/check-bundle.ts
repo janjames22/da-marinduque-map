@@ -24,7 +24,7 @@ function filesUnder(directory: string): string[] {
 
 // Any key of this shape is a leak, including one from another project that .env.local doesn't name.
 // The bare prefix is fine: the Supabase library itself mentions it, to warn against browser use.
-const SECRET_KEY_SHAPE = /sb_secret_[A-Za-z0-9_-]{16,}/;
+const SECRET_KEY_SHAPE = /sb_secret_[A-Za-z0-9_-]{16,}|sbp_[A-Za-z0-9]{32,}/;
 const JWT_SHAPE = /eyJ[A-Za-z0-9_-]{10,}\.(eyJ[A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+/g;
 
 function hasServiceRoleToken(text: string): boolean {
@@ -57,7 +57,7 @@ function secretsToFind(demo = false) {
 
   if (existsSync(ENV_PATH)) {
     process.loadEnvFile(ENV_PATH);
-    for (const name of ['SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEY']) {
+    for (const name of ['SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEY', 'SUPABASE_ACCESS_TOKEN']) {
       const value = process.env[name]?.trim();
       if (value) secrets.push({ label: name, value });
     }

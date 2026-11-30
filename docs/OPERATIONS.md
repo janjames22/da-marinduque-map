@@ -50,6 +50,23 @@ This builds the site here and uploads it, so Netlify never sees `.env.local`. Th
 
 When `supabase/functions` has changed, also run `npm run deploy:functions`. Supabase gives the function the project's keys itself, so the secret key is never sent to Netlify or built into the website.
 
+`npm run deploy:functions` also sets the function's `ALLOWED_ORIGINS` secret, the sites allowed to use it: `APP_URL`, the local dev server, and any extra addresses in `ALLOWED_ORIGINS` in `.env.local`. **Set `APP_URL` before running it,** or the Users page on the live site can't reach the function. Run it again whenever `APP_URL` changes. The function counts each call in the database, so `0015_security.sql` has to be applied (`npm run db:migrate`) before it's deployed.
+
+### Security settings in Supabase
+
+These are set in Supabase's dashboard, not by the migrations. `npm run check:supabase` checks them when `SUPABASE_ACCESS_TOKEN` is in `.env.local` (a personal access token from Account > Access Tokens). Without the token, it lists them to check by hand. See [`SECURITY-PLAN.md`](SECURITY-PLAN.md).
+
+| Setting | Where | Value |
+|---|---|---|
+| Sign-ups | Authentication > Sign In / Providers | "Allow new users to sign up" off |
+| Email confirmation | Authentication > Sign In / Providers > Email | "Confirm email" on |
+| Secure email change | Same place | On |
+| Minimum password length | Same place | 8 or more |
+| Leaked passwords | Same place | "Prevent use of leaked passwords" on (a paid plan setting) |
+| Emails an hour | Authentication > Rate Limits | 30 |
+| Two-step sign-in | Authentication > Multi-Factor | TOTP on, recommended for Admins |
+| Site URL and Redirect URLs | Authentication > URL Configuration | The live site's address only |
+
 After the first deploy, do these two things so invite links go to the right place:
 
 1. Set `APP_URL` in `.env.local` to the site's address. This doesn't need a new deploy.
