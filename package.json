@@ -45,7 +45,7 @@
     "jspdf-autotable": "^5.0.9",
     "jszip": "^3.10.2",
     "leaflet": "^1.9.4",
-    "leaflet.markercluster": "^1.5.3",
+    "leaflet.markercluster": "^2.0.0",
     "lucide-react": "^1.72.0",
     "papaparse": "^5.7.0",
     "react": "^19.3.1",
