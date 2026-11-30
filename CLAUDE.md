@@ -42,6 +42,9 @@ npm run build            # tsc, vite build, then scripts/check-bundle.ts
 - **Never edit an applied migration.** A database change goes in a new numbered file. `STATUS.md` says which one was applied last.
 - **Never commit or print secrets.** `.env.local` stays ignored. Server-only keys (`SUPABASE_SECRET_KEY`, `SUPABASE_DB_URL`) never get a `VITE_` prefix, because `VITE_` values are built into the website.
 - **Beneficiary names are private.** `data/local/`, `backups/` and `exports/` are gitignored. The demo site uses only made-up data and reads no settings files.
+- **SQL is always parameterized.** Values go in as `$1` parameters, and names built in SQL use `format('%I', …)` over fixed lists. Never build SQL by joining strings.
+- **Any future webhook checks its signature** (HMAC with a secret, compared in constant time) before it reads the body or acts on it.
+- **Security work is tracked in [`docs/SECURITY-PLAN.md`](docs/SECURITY-PLAN.md).** Keep its table current.
 - **Don't deploy to production** (`npm run deploy`) unless the owner asks. Use `npm run deploy:preview` for a draft.
 - **Office name:** screens say "Intervention Map" with "Provincial Agriculture Office Marinduque" underneath. Report PDFs keep the full "Department of Agriculture – Provincial Agriculture Office, Marinduque" header.
 - **Write docs the way the repo does:** plain English, short sentences, and absolute dates.

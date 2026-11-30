@@ -6,6 +6,7 @@ The DA Marinduque Intervention Map is a web GIS for DA interventions across Mari
 - Running and deploying: [`docs/OPERATIONS.md`](docs/OPERATIONS.md)
 - Testing and debugging (with DMARC): [`docs/testing/TESTING-AND-DEBUGGING.md`](docs/testing/TESTING-AND-DEBUGGING.md)
 - ABE PDCS options: [`docs/ABE-PDCS-INTEGRATION.md`](docs/ABE-PDCS-INTEGRATION.md)
+- Security plan: [`docs/SECURITY-PLAN.md`](docs/SECURITY-PLAN.md). The 18 protections, what was there and what's added
 - UI/UX roadmap: [`docs/UI-UX-ROADMAP.md`](docs/UI-UX-ROADMAP.md). Phases 10 to 17, with a preview before each commit and each deployment.
 
 **Keep this file current.** Every piece of work updates it in the same commit, and gets pushed to GitHub right away (see [How we commit and push](#how-we-commit-and-push)).
@@ -25,6 +26,7 @@ _Last updated: 2026-11-16_
 - **The live tests** (`npm run test:e2e:live`, in `e2e-live/`) are up to date since 2026-11-14, and all 18 pass on the popup fix's draft. They make temporary accounts and records on the live database and remove them at the end.
 - **The demo's Netlify site exists:** `marinduque-intervention-demo`, project id `ebb96c5f-9495-4234-bea9-3b66ebca9e29`, in the DA-Intervention-Map team, created 2026-11-14. It's empty until the first deploy. Its id is in `.env.local` as `NETLIFY_DEMO_SITE_ID`, and this folder's Netlify link stays on the live site.
 - **Demo draft:** https://6af7f10aed3971aac5a326b5--marinduque-intervention-demo.netlify.app. Open to anyone since the owner switched off Netlify's draft protection, and checked signed out.
+- **Security hardening in progress** on branch `security-hardening`, from 2026-11-30: [`docs/SECURITY-PLAN.md`](docs/SECURITY-PLAN.md), in steps S1 to S6. Nothing is on the live site or database yet.
 - **Testing guide added** on 2026-11-16: [`docs/testing/TESTING-AND-DEBUGGING.md`](docs/testing/TESTING-AND-DEBUGGING.md), with the test commands, local debugging, email checks, and a DMARC section. No DMARC record can be added yet, as mail goes out from a gmail.com address. The section gives the SPF, DKIM and DMARC records for when the office has its own domain.
 - **Next:** the open items below, such as the FMR data (Q-5) when it comes.
 - **Phase 18 round 1 was dropped:** on 2026-11-14 the owner rejected the redesigned Dashboard, as the demo site is what they want. Its branch, `claude/figma-demo-site-ui-ux-y5fiqz`, is deleted locally and on GitHub.
@@ -95,6 +97,7 @@ New entries go at the top. Each entry gets the date, what was done, and the comm
 
 ### 2026-11-30
 
+- Wrote `docs/SECURITY-PLAN.md` at the owner's request (branch `security-hardening`). An audit checked the 18 protections the owner listed. Two need nothing (env files, server-side secrets), and the rest get the fixes in steps S1 to S6.
 - Added `CLAUDE.md` at the owner's request (on `main`). It gives Claude Code sessions the stack, the layout, the commands and the rules, and links to this file and `docs/` for the rest.
 
 ### 2026-11-16
