@@ -93,6 +93,10 @@ The phases were built in a different order from the spec's §9. Export came befo
 
 New entries go at the top. Each entry gets the date, what was done, and the commit or branch.
 
+### 2026-11-30
+
+- Added `CLAUDE.md` at the owner's request (on `main`). It gives Claude Code sessions the stack, the layout, the commands and the rules, and links to this file and `docs/` for the rest.
+
 ### 2026-11-16
 
 - Added `docs/testing/TESTING-AND-DEBUGGING.md`, at the owner's request (branch `docs-testing`). It covers the test commands, debugging locally, email checks and DMARC. DMARC can't be set up today, as the sender is a gmail.com address and Google owns that DNS, so the guide gives the records for when the office has its own domain. Linked from here and from `docs/OPERATIONS.md`.
