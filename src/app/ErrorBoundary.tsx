@@ -36,7 +36,9 @@ export class ErrorBoundary extends Component<Props, { error: unknown }> {
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
-    console.error('A page failed to draw', error, info.componentStack);
+    // Only the message: the error object can carry the record being drawn, with beneficiary names.
+    console.error('A page failed to draw:', error instanceof Error ? error.message : String(error));
+    if (!import.meta.env.PROD) console.error(info.componentStack);
     if (isUpdateError(error)) reloadForUpdate();
   }
 

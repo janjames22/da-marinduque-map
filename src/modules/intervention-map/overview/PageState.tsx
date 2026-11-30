@@ -49,7 +49,8 @@ export function PageError({ title = 'This page could not load', error, onRetry, 
     >
       <p>{summary}</p>
       {children}
-      {details && details !== summary && (
+      {/* Production shows no backend wording, which can name tables and columns. */}
+      {!import.meta.env.PROD && details && details !== summary && (
         <details className="page-state-details">
           <summary>Details</summary>
           <p>{details}</p>

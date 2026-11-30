@@ -19,7 +19,11 @@ let client: SupabaseClient | null = null;
 
 export function getSupabase(): SupabaseClient {
   if (!supabaseConfig) throw new Error('Supabase is not configured');
-  // Implicit flow, because links from the Admin API carry tokens that way.
-  client ??= createClient(supabaseConfig.url, supabaseConfig.key, { auth: { flowType: 'implicit' } });
+  // Implicit flow, because links from the Admin API carry tokens that way. The session is kept in
+  // sessionStorage, not localStorage, so it ends when the tab closes and isn't left on a shared
+  // computer (docs/SECURITY-PLAN.md, item 5).
+  client ??= createClient(supabaseConfig.url, supabaseConfig.key, {
+    auth: { flowType: 'implicit', storage: window.sessionStorage, persistSession: true },
+  });
   return client;
 }

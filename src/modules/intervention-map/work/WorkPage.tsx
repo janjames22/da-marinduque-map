@@ -11,7 +11,8 @@ import { QaQueue } from './QaQueue';
 import '../overview/overview.css';
 import '../records/records.css';
 import './work.css';
-import { PageError, PageLoading, PageNoAccess } from '../overview/PageState';
+import { PageError, PageLoading } from '../overview/PageState';
+import { RequireRole } from '../../../app/auth/RequireRole';
 
 // The file readers are only needed once a file is chosen.
 const ImportPage = lazy(() => import('./ImportPage').then((module) => ({ default: module.ImportPage })));
@@ -46,12 +47,9 @@ function WorkLoader({ user }: { user: AppUser }) {
 }
 
 export function WorkPage({ user }: { user: AppUser }) {
-  if (user.role === 'viewer') {
-    return (
-      <PageNoAccess title="This page is for Encoders and Admins">
-        Your account can view records but not change them. <Link to="/">Back to Home</Link>
-      </PageNoAccess>
-    );
-  }
-  return <WorkLoader user={user} />;
+  return (
+    <RequireRole user={user} roles={['admin', 'encoder']} title="This page is for Encoders and Admins" refusal={<>Your account can view records but not change them. <Link to="/">Back to Home</Link></>}>
+      <WorkLoader user={user} />
+    </RequireRole>
+  );
 }

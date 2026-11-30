@@ -191,14 +191,16 @@ test.describe('signed in', () => {
     await expect(profile(page)).toContainText(barangay.name);
   });
 
-  test('says so if the data can\'t load', async ({ page }) => {
+  test('says so if the data can\'t load', async ({ page }, testInfo) => {
     const fake = await installFakeSupabase(page);
     fake.failReads(true);
     await page.goto('/map');
     await signIn(page, USERS.viewer);
     await expect(page.getByRole('heading', { name: 'The map could not load' })).toBeVisible();
-    // The database's own words are kept under Details, and the page offers to try again.
-    await expect(page.getByRole('alert')).toContainText('Database unavailable');
+    // The database's own words are kept under Details while developing. A production build leaves them
+    // out, as they can name tables and columns (docs/SECURITY-PLAN.md, item 9).
+    if (testInfo.project.name === 'production') await expect(page.getByRole('alert')).not.toContainText('Database unavailable');
+    else await expect(page.getByRole('alert')).toContainText('Database unavailable');
     fake.failReads(false);
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(shapes(page)).toHaveCount(SHAPES);

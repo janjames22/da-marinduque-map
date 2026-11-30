@@ -65,6 +65,14 @@ export default defineConfig(({ mode }) => ({
   // The demo site carries nothing about the real project: Vite writes the settings it reads from
   // .env.local into the build, so the demo reads no settings files at all.
   envDir: mode === 'demo' ? false : undefined,
+  // Production builds keep console.error and console.warn, for real problems, and drop the rest along
+  // with debugger statements. No sourcemaps, so the site's source isn't published
+  // (docs/SECURITY-PLAN.md, item 9).
+  // The minifier already removes debugger statements by default.
+  build: {
+    sourcemap: false,
+    rolldownOptions: { treeshake: { manualPureFunctions: ['console.log', 'console.info', 'console.debug'] } },
+  },
   test: {
     include: ['tests/**/*.test.ts'],
     // Many files each run a real database at once, and these limits aren't what they test.
