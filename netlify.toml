@@ -1,5 +1,6 @@
-# The site is built on the Admin's computer and uploaded by npm run deploy, so Netlify never sees
-# .env.local and doesn't need to build anything.
+# Since 2026-11-30 Netlify also builds the site itself on every push to main (npm run build, set in
+# Netlify's build settings). It holds only the two browser-safe settings, VITE_SUPABASE_URL and
+# VITE_SUPABASE_PUBLISHABLE_KEY. npm run deploy still builds here from .env.local and uploads.
 [build]
   publish = "dist"
 

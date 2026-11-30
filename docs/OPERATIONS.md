@@ -48,6 +48,15 @@ npm run deploy
 
 This builds the site here and uploads it, so Netlify never sees `.env.local`. The deploy stops if the build check finds anything private in the website files.
 
+**Netlify also builds from GitHub.** Since 2026-11-30 the live site is connected to the GitHub repo, so every push to `main` builds and publishes the site on Netlify. Netlify holds only the two settings the website needs, under Project configuration > Environment variables:
+
+| Setting | Value |
+|---|---|
+| `VITE_SUPABASE_URL` | The project URL, as in `.env.local` |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | The publishable key, as in `.env.local` |
+
+Both end up in every visitor's browser anyway. **Never add the secret key, the service_role key, `SUPABASE_DB_URL` or `SUPABASE_ACCESS_TOKEN` to Netlify.** Without these two settings, a push publishes a site that says "This copy of the map isn't set up". If the publishable key is rotated, change it on Netlify as well as in `.env.local`.
+
 When `supabase/functions` has changed, also run `npm run deploy:functions`. Supabase gives the function the project's keys itself, so the secret key is never sent to Netlify or built into the website.
 
 `npm run deploy:functions` also sets the function's `ALLOWED_ORIGINS` secret, the sites allowed to use it: `APP_URL`, the local dev server, and any extra addresses in `ALLOWED_ORIGINS` in `.env.local`. **Set `APP_URL` before running it,** or the Users page on the live site can't reach the function. Run it again whenever `APP_URL` changes. The function counts each call in the database, so `0015_security.sql` has to be applied (`npm run db:migrate`) before it's deployed.
@@ -72,7 +81,7 @@ After the first deploy, do these two things so invite links go to the right plac
 1. Set `APP_URL` in `.env.local` to the site's address. This doesn't need a new deploy.
 2. In Supabase, go to Authentication > URL Configuration. Set the Site URL to the same address, and add it to the Redirect URLs.
 
-The `VITE_` settings are built into the website, so deploy again if the project URL or publishable key changes.
+The `VITE_` settings are built into the website, so deploy again if the project URL or publishable key changes, and update them on Netlify too.
 
 ### Previewing before going live
 
@@ -488,7 +497,7 @@ For every test command, debugging steps and the DMARC record, see [`testing/TEST
 
 | What you see | What to do |
 |---|---|
-| "This copy of the map isn't set up" | The site was built without its settings. Fill in `.env.local`, then `npm run deploy`. |
+| "This copy of the map isn't set up" | The site was built without its settings. Check `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` on Netlify (`npx netlify-cli env:list`) and in `.env.local`, then push or `npm run deploy`. |
 | "That link has expired or was already used" | Send a new one with `npm run users -- link`. |
 | An invite link opens the wrong site | Set `APP_URL`, and the Supabase URL settings, as described in [Deploying](#deploying). Then make a new link. |
 | Someone is told their account has no role | If they were deactivated, use `reactivate`. Otherwise they have a login but no profile, which can happen if an invite was interrupted. Give them one with `npm run users -- role someone@example.com encoder`, then add their name in Supabase's Table Editor, in `profiles`. |

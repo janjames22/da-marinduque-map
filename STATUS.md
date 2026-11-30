@@ -101,6 +101,7 @@ New entries go at the top. Each entry gets the date, what was done, and the comm
 
 ### 2026-11-30
 
+- The live site showed "This copy of the map isn't set up". The site had been connected to the GitHub repo, so the push of `main` at 12:51 UTC was built on Netlify without the Supabase settings (deploy `6b0d713dacf19caabb5c5cdb`). Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` on Netlify from `.env.local`, rebuilt (deploy `6b0d7560be95fc5a6f275e79`), and checked in a browser that the map loads. `docs/OPERATIONS.md` and `netlify.toml` now describe the GitHub builds.
 - Ran `npm run test:e2e:live`. The Users page test failed because the function refused the live tests' server, `http://localhost:5177`. Added it to the dev addresses in `scripts/deploy-functions.ts` and set the secret again. All 18 pass. One run's live update took 7.5 s against a 2.5 s limit, then 1.3 s on the rerun, so that was network delay (branch `security-live-test-origin`).
 - Ran `npm run test:live` against the live project after the security work went live: 54 tests pass.
 - Deployed the hardened `admin-users` function with `npm run deploy:functions`, which set `ALLOWED_ORIGINS`. `npm run check:supabase` confirms the function only answers the map's own site. It flagged the minimum password length (6), which was then raised to 8 through the Management API, and leaked-password protection (off, a paid plan setting).
