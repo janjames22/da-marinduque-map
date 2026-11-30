@@ -12,7 +12,8 @@ import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { appUrl, loadEnv, projectUrl, run } from './lib/env';
 
-const DEV_ORIGINS = ['http://localhost:5173', 'http://localhost:4173'];
+// The dev server, vite preview, and the live tests' server (playwright.live.config.ts).
+const DEV_ORIGINS = ['http://localhost:5173', 'http://localhost:4173', 'http://localhost:5177'];
 
 function allowedOrigins(app: string | undefined, extra: string | undefined): string[] {
   const listed = [app, ...(extra ?? '').split(','), ...DEV_ORIGINS]
