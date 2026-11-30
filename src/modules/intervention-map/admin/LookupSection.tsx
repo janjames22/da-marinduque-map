@@ -117,7 +117,7 @@ function LookupForm({
       {has('label') && (
         <TextField label="Label" required value={values.label} onChange={(label) => update({ label })} error={errors.label} hint='Printed above the name, such as "Prepared by" or "Noted by".' />
       )}
-      <TextField label="Name" required value={values.name} onChange={(name) => update({ name })} error={errors.name} />
+      <TextField label="Name" required maxLength={200} value={values.name} onChange={(name) => update({ name })} error={errors.name} />
       {has('position') && (
         <TextField label="Position (optional)" value={values.position} onChange={(position) => update({ position })} error={errors.position} hint="Printed under the name." />
       )}

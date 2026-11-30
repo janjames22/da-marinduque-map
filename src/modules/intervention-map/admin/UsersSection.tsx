@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { isDemo } from '../data/app-config';
 import type { InviteDelivery, PeopleApi, Person, PersonStatus } from '../data/store';
 import type { UserRole } from '../data/types';
-import { SelectField, TextField } from '../edit/FormParts';
+import { MAX_NAME, SelectField, TextField } from '../edit/FormParts';
 import { copyText } from '../lib/copy-text';
 import { manilaDate } from '../lib/dates';
 import { ROLE_LABELS } from '../lib/permissions';
@@ -74,8 +74,8 @@ function InviteForm({ people, onInvited }: { people: PeopleApi; onInvited(link: 
     <form className="edit-form admin-form" onSubmit={(event) => void submit(event)} noValidate aria-label="Invite someone">
       <h3 className="section-title">Invite someone</h3>
       <div className="field-row">
-        <TextField label="Email" type="email" required value={email} onChange={setEmail} />
-        <TextField label="Full name" required value={fullName} onChange={setFullName} hint="It appears on what they encode." />
+        <TextField label="Email" type="email" required value={email} onChange={setEmail} maxLength={254} />
+        <TextField label="Full name" required value={fullName} onChange={setFullName} maxLength={MAX_NAME} hint="It appears on what they encode." />
       </div>
       <SelectField label="Role" required value={role} options={ROLE_OPTIONS} onChange={(value) => setRole(value as UserRole)} />
       <fieldset>
@@ -131,7 +131,7 @@ function PersonRow({ person, isMe, people, onChanged, onLink }: { person: Person
               setEditingName(false);
             }}
           >
-            <input aria-label="Full name" value={name} onChange={(event) => setName(event.target.value)} />
+            <input aria-label="Full name" maxLength={MAX_NAME} value={name} onChange={(event) => setName(event.target.value)} />
             <button type="submit" className="secondary-button">
               Save
             </button>

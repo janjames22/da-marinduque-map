@@ -945,4 +945,23 @@ describe('row-level security', () => {
     expect(await as('authenticated', ADMIN, names)).toEqual(['private', 'shared']);
     expect(await as('authenticated', STRANGER, names)).toEqual([]);
   });
+
+  // 0015_security.sql (docs/SECURITY-PLAN.md, items 7 and 11).
+  it('refuses text past its length limit', async () => {
+    await expect(db.query(`update interventions set remarks = repeat('x', 4001)`)).rejects.toThrow(/interventions_remarks_length/);
+    await expect(db.query(`update interventions set beneficiary = repeat('x', 501)`)).rejects.toThrow(/interventions_beneficiary_length/);
+    await expect(db.query(`update programs set name = repeat('x', 201) where id = (select min(id) from programs)`)).rejects.toThrow(/programs_name_length/);
+    await db.query(`update interventions set remarks = repeat('x', 4000)`);
+  });
+
+  it('lets an Admin make 60 calls a minute to the admin-users function, and only an Admin', async () => {
+    const call = () => one<{ ok: boolean }>(`select public.note_function_call('admin-users', 'list') ok`);
+    await expect(as('authenticated', MEMBER, call)).rejects.toThrow(/admin/i);
+    const answers: boolean[] = [];
+    for (let i = 0; i < 61; i++) answers.push((await as('authenticated', ADMIN, call)).ok);
+    expect(answers.slice(0, 60).every(Boolean)).toBe(true);
+    expect(answers[60]).toBe(false);
+    expect(await as('authenticated', ADMIN, countOf('function_calls'))).toBe(60);
+    expect(await as('authenticated', MEMBER, countOf('function_calls'))).toBe(0);
+  });
 });

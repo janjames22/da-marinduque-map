@@ -51,7 +51,7 @@ function FieldRow({
       <div className="admin-field-grid">
         <div className="form-field">
           <label htmlFor={`${id}-label`}>Label</label>
-          <input id={`${id}-label`} value={field.label} disabled={field.archived} aria-invalid={problem ? true : undefined} onChange={(event) => onChange({ label: event.target.value })} />
+          <input id={`${id}-label`} maxLength={200} value={field.label} disabled={field.archived} aria-invalid={problem ? true : undefined} onChange={(event) => onChange({ label: event.target.value })} />
         </div>
         <div className="form-field">
           <label htmlFor={`${id}-kind`}>Kind</label>
@@ -85,7 +85,7 @@ function FieldRow({
           <span className="field-label">Options</span>
           {options.map((option, index) => (
             <div key={option.draftId} className={`admin-option${option.archived ? ' admin-field-archived' : ''}`}>
-              <input aria-label={`Option ${index + 1} of ${name}`} value={option.label} disabled={field.archived || option.archived} onChange={(event) => setOption(option.draftId, { label: event.target.value })} />
+              <input aria-label={`Option ${index + 1} of ${name}`} maxLength={200} value={option.label} disabled={field.archived || option.archived} onChange={(event) => setOption(option.draftId, { label: event.target.value })} />
               {option.value === '' ? (
                 <button type="button" className="link-button" onClick={() => onChange({ options: options.filter((o) => o.draftId !== option.draftId) })}>
                   Remove

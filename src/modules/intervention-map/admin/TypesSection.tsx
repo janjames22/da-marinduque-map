@@ -251,7 +251,7 @@ function TypeEditor({ id, data }: { id: string; data: MapData }) {
       )}
 
       <form className="edit-form admin-form" onSubmit={(event) => void submit(event)} noValidate aria-label="Type">
-        <TextField label="Name" required value={form.name} onChange={(name) => update({ name })} error={errors.name} />
+        <TextField label="Name" required maxLength={200} value={form.name} onChange={(name) => update({ name })} error={errors.name} />
         <div className="field-row">
           <ColorField label="Color" value={form.color} onChange={(color) => update({ color })} error={errors.color} />
           <SelectField

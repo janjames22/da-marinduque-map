@@ -24,9 +24,15 @@ interface TextFieldProps {
   multiline?: boolean;
   step?: string;
   hint?: ReactNode;
+  // Defaults match the database's limits (0015_security.sql): 500 for a line, 4000 for remarks.
+  maxLength?: number;
 }
 
-export function TextField({ label, value, onChange, error, required, type = 'text', unit, multiline, step, hint }: TextFieldProps) {
+export const MAX_LINE = 500;
+export const MAX_TEXT = 4000;
+export const MAX_NAME = 200;
+
+export function TextField({ label, value, onChange, error, required, type = 'text', unit, multiline, step, hint, maxLength }: TextFieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
   const shared = {
@@ -44,9 +50,9 @@ export function TextField({ label, value, onChange, error, required, type = 'tex
         {required && <span className="required-mark"> *</span>}
       </label>
       {multiline ? (
-        <textarea {...shared} rows={2} onChange={(event) => onChange(event.target.value)} />
+        <textarea {...shared} rows={2} maxLength={maxLength ?? MAX_TEXT} onChange={(event) => onChange(event.target.value)} />
       ) : (
-        <input {...shared} type={type} step={step} onChange={(event) => onChange(event.target.value)} />
+        <input {...shared} type={type} step={step} maxLength={type === 'text' || type === 'email' ? (maxLength ?? MAX_LINE) : undefined} onChange={(event) => onChange(event.target.value)} />
       )}
       {hint && <span className="field-hint">{hint}</span>}
       <ErrorText id={errorId} message={error} />

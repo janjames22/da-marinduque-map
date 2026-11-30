@@ -108,7 +108,7 @@ export function SavedViews({ data }: { data: MapData }) {
         <form className="saved-view-form" aria-label="Save this view" onSubmit={(event) => void save(event)}>
           <label className="field">
             <span>Name</span>
-            <input type="text" value={name} onChange={(event) => setName(event.target.value)} />
+            <input type="text" maxLength={200} value={name} onChange={(event) => setName(event.target.value)} />
           </label>
           <label className="choice">
             <input type="checkbox" checked={shared} onChange={(event) => setShared(event.target.checked)} />
